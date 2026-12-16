@@ -26,6 +26,7 @@ local SuperSimpleTomlParser = require("aether-themes-rmp.sstp")
 local Utils = require("aether-themes-rmp.utils")
 
 local trim = Utils.trim
+local all_ok = Utils.all_ok
 
 local INTERNA_THEMES_PATH = "/usr/share/omarchy/themes/"
 local EXTERNA_THEMES_PATH = Path:getHomePath() .. "/.config/omarchy/themes/"
@@ -53,6 +54,7 @@ end
 --- @param theme_name string
 --- @return ThemeTemplateObject?
 local extract_theme_object = function(theme_name)
+    local theme_obj = {}
 	local colors_path = check_theme_path(theme_name)
 	if not colors_path then
 		raymp:notify("aether-themes-rmp current omarchy theme could not be found", {
@@ -62,8 +64,18 @@ local extract_theme_object = function(theme_name)
         return nil
 	end
 
-    toml_parser = SuperSimpleTomlParser(colors_path)
-	return {}
+    local toml_parser = SuperSimpleTomlParser(colors_path)
+    theme_obj.BackGround = toml_parser:get("background")
+    theme_obj.BorderColor = toml_parser:get("foreground")
+    theme_obj.TitleBackGround = toml_parser:get("dark_background")
+    theme_obj.TitleText = toml_parser:get("bright_foreground")
+    theme_obj.PrimaryContent =  toml_parser:get("red")
+    theme_obj.SecondaryContent =  toml_parser:get("yellow")
+    theme_obj.AccentElements =  toml_parser:get("accent")
+    theme_obj.Highlight =  toml_parser:get("selection")
+    theme_obj.MutedElements =  toml_parser:get("muted")
+
+	return theme_obj
 end
 
 return function()
@@ -89,4 +101,9 @@ return function()
 	if AetherState.extract_theme then
 		AetherState.theme_object = extract_theme_object(AetherState.current_theme_name)
 	end
+
+    if AetherState.theme_object and all_ok(AetherState.theme_object) then
+        -- apply the  theme
+        print("hello")
+    end
 end
