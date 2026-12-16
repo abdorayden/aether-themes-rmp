@@ -54,37 +54,34 @@ end
 --- @param theme_name string
 --- @return ThemeTemplateObject?
 local extract_theme_object = function(theme_name)
-    local theme_obj = {}
+	local theme_obj = {}
+    -- TODO: change check_theme_path because it's not always theme name as same as theme folder name
+    -- TODO: found another  standard way using omarchy command to get actual path and load colors.toml file
 	local colors_path = check_theme_path(theme_name)
 	if not colors_path then
 		raymp:notify("aether-themes-rmp current omarchy theme could not be found", {
 			status = "warning",
 			duration = 3,
 		})
-        return nil
+		return nil
 	end
 
-    local toml_parser = SuperSimpleTomlParser(colors_path)
-    theme_obj.BackGround = toml_parser:get("background")
-    theme_obj.BorderColor = toml_parser:get("foreground")
-    theme_obj.TitleBackGround = toml_parser:get("dark_background")
-    theme_obj.TitleText = toml_parser:get("bright_foreground")
-    theme_obj.PrimaryContent =  toml_parser:get("red")
-    theme_obj.SecondaryContent =  toml_parser:get("yellow")
-    theme_obj.AccentElements =  toml_parser:get("accent")
-    theme_obj.Highlight =  toml_parser:get("selection")
-    theme_obj.MutedElements =  toml_parser:get("muted")
+	local toml_parser = SuperSimpleTomlParser(colors_path)
+	theme_obj.BackGround = toml_parser:get("background")
+	theme_obj.BorderColor = toml_parser:get("foreground")
+	theme_obj.TitleBackGround = toml_parser:get("dark_background")
+	theme_obj.TitleText = toml_parser:get("bright_foreground")
+	theme_obj.PrimaryContent = toml_parser:get("red")
+	theme_obj.SecondaryContent = toml_parser:get("yellow")
+	theme_obj.AccentElements = toml_parser:get("accent")
+	theme_obj.Highlight = toml_parser:get("selection")
+	theme_obj.MutedElements = toml_parser:get("muted")
 
 	return theme_obj
 end
 
 return function()
-	--- TODO: run commands using Promise class
-	--- TODO: get current omarchy theme name
-	--- TODO: extract theme colors and build Theme Object
-	--- TODO: share the created theme
-
-	promise = Promise.spawn("omarchy", {
+	local promise = Promise.spawn("omarchy", {
 		args = {
 			"theme",
 			"current",
@@ -93,7 +90,9 @@ return function()
 	})
 
 	promise:tthen(function(result)
-		local output = trim(result.stdout)
+        -- BUG: check trim function
+		-- local output = trim(result.stdout)
+		local output = result.stdout
 		AetherState.extract_theme = output ~= AetherState.current_theme_name
 		AetherState.current_theme_name = output
 	end)
@@ -102,8 +101,13 @@ return function()
 		AetherState.theme_object = extract_theme_object(AetherState.current_theme_name)
 	end
 
-    if AetherState.theme_object and all_ok(AetherState.theme_object) then
-        -- apply the  theme
-        print("hello")
-    end
+	if AetherState.theme_object and all_ok(AetherState.theme_object) then
+		-- apply the  theme
+		print("hello")
+		raymp:onTemplate(function(template)
+			if template then
+				raymp:applyTheme(template, { main = AetherState.theme_object }, "main")
+			end
+		end)
+	end
 end

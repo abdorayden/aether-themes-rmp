@@ -18,14 +18,14 @@ return {
 	all_ok = function(theme_object)
 		return not (
 			theme_object.BackGround == nil
-			and theme_object.BorderColor == nil
-			and theme_object.TitleBackGround == nil
-			and theme_object.TitleText == nil
-			and theme_object.PrimaryContent == nil
-			and theme_object.SecondaryContent == nil
-			and theme_object.AccentElements == nil
-			and theme_object.Highlight == nil
-			and theme_object.MutedElements == nil
+			or theme_object.BorderColor == nil
+			or theme_object.TitleBackGround == nil
+			or theme_object.TitleText == nil
+			or theme_object.PrimaryContent == nil
+			or theme_object.SecondaryContent == nil
+			or theme_object.AccentElements == nil
+			or theme_object.Highlight == nil
+			or theme_object.MutedElements == nil
 		)
 	end,
 }
