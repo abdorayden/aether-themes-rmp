@@ -4,5 +4,5 @@ return {
     extract_theme = false,
 
     --- @type ThemeTemplateObject
-    theme_object = nil
+    theme_object = nil,
 }

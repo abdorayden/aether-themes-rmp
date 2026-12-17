@@ -1,18 +1,16 @@
-local Promise = raymp.Promise
 local api = raymp.api
-local Path = api.Path
 local getOs = api.getOs
 local PlatformType = api.PlatformType
+
 local execute = os.execute
-local tmpname = os.tmpname
-local remove = os.remove
-local open = io.open
 local format = string.format
-local engine = raymp.engine
-local settings = engine.settings
+
+local settings = raymp.engine.settings
+local logwarn = raymp.logwarn
+local logerror = raymp.logerror
 
 if getOs() ~= PlatformType.LINUX then
-	raymp:logerror("aether-themes-rmp plugin is for linux omarchy distro only")
+	logerror("aether-themes-rmp plugin is for linux omarchy distro only")
 	return
 end
 
@@ -31,12 +29,8 @@ local AetherState = require("aether-themes-rmp.state")
 local SuperSimpleTomlParser = require("aether-themes-rmp.sstp")
 local Utils = require("aether-themes-rmp.utils")
 
-local trim = Utils.trim
 local all_ok = Utils.all_ok
 local run_command_and_get_output = Utils.run_command_and_get_output
-
-local INTERNA_THEMES_PATH = "/usr/share/omarchy/themes/"
-local EXTERNA_THEMES_PATH = Path:getHomePath() .. "/.config/omarchy/themes/"
 
 ---@param theme_name string
 ---@return string?
@@ -44,7 +38,8 @@ local check_theme_path = function(theme_name)
     local safe_theme = theme_name:gsub("'", "'\\''")
     local cmd = format("omarchy theme dir %s", safe_theme)
     local output =  run_command_and_get_output(cmd)
-    return format("%s/colors.toml", output)
+    local path = format("%s/colors.toml", output)
+    return execute(format("test -e %s", path)) and path or nil
 end
 
 ---extract_theme_object used to extract theme colors and converted to ThemeTemplateObject
@@ -53,19 +48,18 @@ end
 --- @return ThemeTemplateObject?
 local extract_theme_object = function(theme_name)
 	local theme_obj = {}
-    -- TODO: change check_theme_path because it's not always theme name as same as theme folder name
-    -- TODO: found another  standard way using omarchy command to get actual path and load colors.toml file
 	local colors_path = check_theme_path(theme_name)
-    -- print(colors_path)
 
 	if not colors_path then
 		raymp:notify("aether-themes-rmp current omarchy theme could not be found", {
 			status = "warning",
 			duration = 3,
 		})
+        logwarn("the theme has no standard colors.toml file")
 		return nil
 	end
 
+    --- TODO: choose the right colors
 	local toml_parser = SuperSimpleTomlParser(colors_path)
 	theme_obj.BackGround = toml_parser:get("background")
 	theme_obj.BorderColor = toml_parser:get("foreground")

@@ -5,20 +5,6 @@ local open = io.open
 local format = string.format
 
 return {
-
-	--- @param str string
-	--- @return string
-	trim = function(str)
-		local forRet = ""
-		local i
-		for i = 1, #str do
-			if not str[i]:match("%s") then
-				forRet = forRet .. str[i]
-			end
-		end
-		return forRet
-	end,
-
 	--- @param theme_object ThemeTemplateObject
 	--- @return boolean
 	all_ok = function(theme_object)
@@ -48,8 +34,6 @@ return {
             f:close()
         end
         remove(tmp_file)
-
-        -- In Lua 5.2+, os.execute returns `true` on 0 exit code; in Lua 5.1/LuaJIT it returns `0`
         if not ok or not output then
             return nil
         end
