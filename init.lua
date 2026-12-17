@@ -4,6 +4,12 @@ local Path = api.Path
 local getOs = api.getOs
 local PlatformType = api.PlatformType
 local execute = os.execute
+local tmpname = os.tmpname
+local remove = os.remove
+local open = io.open
+local format = string.format
+local engine = raymp.engine
+local settings = engine.settings
 
 if getOs() ~= PlatformType.LINUX then
 	raymp:logerror("aether-themes-rmp plugin is for linux omarchy distro only")
@@ -27,26 +33,18 @@ local Utils = require("aether-themes-rmp.utils")
 
 local trim = Utils.trim
 local all_ok = Utils.all_ok
+local run_command_and_get_output = Utils.run_command_and_get_output
 
 local INTERNA_THEMES_PATH = "/usr/share/omarchy/themes/"
 local EXTERNA_THEMES_PATH = Path:getHomePath() .. "/.config/omarchy/themes/"
 
---- @param theme_name string
---- @return string?
+---@param theme_name string
+---@return string?
 local check_theme_path = function(theme_name)
-	local int_path = string.format("test -e %s/%s/colors.toml", INTERNA_THEMES_PATH, theme_name)
-	local ret = execute(int_path)
-
-	if ret == 0 then
-		return int_path
-	end
-	local ext_path = string.format("test -e %s/%s/colors.toml", EXTERNA_THEMES_PATH, theme_name)
-
-	ret = execute(int_path)
-	if ret == 0 then
-		return ext_path
-	end
-	return nil
+    local safe_theme = theme_name:gsub("'", "'\\''")
+    local cmd = format("omarchy theme dir %s", safe_theme)
+    local output =  run_command_and_get_output(cmd)
+    return format("%s/colors.toml", output)
 end
 
 ---extract_theme_object used to extract theme colors and converted to ThemeTemplateObject
@@ -58,6 +56,8 @@ local extract_theme_object = function(theme_name)
     -- TODO: change check_theme_path because it's not always theme name as same as theme folder name
     -- TODO: found another  standard way using omarchy command to get actual path and load colors.toml file
 	local colors_path = check_theme_path(theme_name)
+    -- print(colors_path)
+
 	if not colors_path then
 		raymp:notify("aether-themes-rmp current omarchy theme could not be found", {
 			status = "warning",
@@ -81,33 +81,30 @@ local extract_theme_object = function(theme_name)
 end
 
 return function()
-	local promise = Promise.spawn("omarchy", {
-		args = {
-			"theme",
-			"current",
-		},
-		capture = true,
-	})
-
-	promise:tthen(function(result)
-        -- BUG: check trim function
-		-- local output = trim(result.stdout)
-		local output = result.stdout
-		AetherState.extract_theme = output ~= AetherState.current_theme_name
-		AetherState.current_theme_name = output
-	end)
+    local cmd = "cat ~/.local/state/omarchy/current/theme.name"
+    local output = run_command_and_get_output(cmd)
+    AetherState.extract_theme = output ~= AetherState.current_theme_name
+    AetherState.current_theme_name = output
 
 	if AetherState.extract_theme then
 		AetherState.theme_object = extract_theme_object(AetherState.current_theme_name)
 	end
 
-	if AetherState.theme_object and all_ok(AetherState.theme_object) then
-		-- apply the  theme
-		print("hello")
+	if AetherState.theme_object and 
+        all_ok(AetherState.theme_object)
+    then
 		raymp:onTemplate(function(template)
 			if template then
 				raymp:applyTheme(template, { main = AetherState.theme_object }, "main")
 			end
 		end)
 	end
+
+    raymp:addEventListener(api.EventType.TransformDataGet, function(data)
+        if data and data.ThemeManagerObj then
+            data.ThemeManagerObj:addMyTheme(AetherState.current_theme_name, AetherState.theme_object)
+        end
+    end)
+
+    settings.theme = AetherState.current_theme_name
 end
