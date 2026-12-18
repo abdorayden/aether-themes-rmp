@@ -59,17 +59,17 @@ local extract_theme_object = function(theme_name)
 		return nil
 	end
 
-    --- TODO: choose the right colors
 	local toml_parser = SuperSimpleTomlParser(colors_path)
 	theme_obj.BackGround = toml_parser:get("background")
 	theme_obj.BorderColor = toml_parser:get("foreground")
 	theme_obj.TitleBackGround = toml_parser:get("dark_background")
-	theme_obj.TitleText = toml_parser:get("bright_foreground")
-	theme_obj.PrimaryContent = toml_parser:get("red")
-	theme_obj.SecondaryContent = toml_parser:get("yellow")
+	theme_obj.TitleText = toml_parser:get("light_foreground") or toml_parser:get("foreground")
+	theme_obj.PrimaryContent = toml_parser:get("foreground")
+	theme_obj.SecondaryContent = toml_parser:get("cyan") or toml_parser:get("bright_cyan")
 	theme_obj.AccentElements = toml_parser:get("accent")
-	theme_obj.Highlight = toml_parser:get("selection")
-	theme_obj.MutedElements = toml_parser:get("muted")
+	theme_obj.Highlight = toml_parser:get("bright_yellow") or toml_parser:get("bright_foreground")
+	theme_obj.MutedElements = toml_parser:get("muted") or toml_parser:get("dark_foreground")
+
 
 	return theme_obj
 end
